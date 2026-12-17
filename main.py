@@ -3,6 +3,7 @@ import urllib.parse
 
 from flask import Flask
 from flask_basicauth import BasicAuth
+from werkzeug.middleware.proxy_fix import ProxyFix
 # BasicAuth still imported here for type hints if needed (extensions initializes it)
 
 from flask_migrate import Migrate  # Add this import
@@ -37,6 +38,11 @@ def get_db_uri():
 ## Flask app setup and routes
 app = Flask(__name__)
 
+# In production this app sits behind a single reverse proxy hop (Cloud Run / App
+# Engine's load balancer), so request.remote_addr is the proxy's own IP for every
+# request unless we trust the X-Forwarded-For header it sets.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
+
 # print(get_db_uri())
 
 app.config['BASIC_AUTH_USERNAME'] = 'admin'
@@ -54,12 +60,14 @@ from routes.scout_routes import bp as scout_bp
 from routes.report_routes import bp as report_bp
 from routes.admin_routes import bp as admin_bp
 from routes.info_routes import bp as info_bp
+from routes.pick_routes import bp as pick_bp
 
 app.register_blueprint(main_bp)
 app.register_blueprint(scout_bp)
 app.register_blueprint(report_bp)
 app.register_blueprint(admin_bp)
 app.register_blueprint(info_bp)
+app.register_blueprint(pick_bp)
 ##
 
 ## Main execution of app
