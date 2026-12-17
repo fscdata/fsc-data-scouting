@@ -25,9 +25,14 @@
   text-align: left;
   font-family: Calibri, Helvetica, sans-serif;
 }
+.siteLogo {
+  height: 2em;
+  vertical-align: middle;
+  margin-right: 0.5em;
+}
 
 .infoDiv {
-  width: 80%;
+  /* width: 80%; */
   background-color: transparent;
   text-align: left;
   font-family: Calibri, Helvetica, sans-serif;
@@ -38,6 +43,14 @@
   text-align: center;
   font-family: Calibri, Helvetica, sans-serif;
   font-size: larger;
+}
+.scoutFloatLeftDiv {
+  width: 50%;
+  float: left;
+}
+.scoutFloatRightDiv {
+  width: 50%;
+  float: right;
 }
 .scoutDiv {
   width: 100%;
@@ -60,6 +73,26 @@ td, th {
 select {
   font-size: large;
   background-color: transparent;
+}
+.bigButton {
+  display: inline-block;
+  font-size: x-large;
+  color: white;
+  margin-top: 0.2em;
+  margin-bottom: 0.2em;
+  border-radius: 0.5em;
+  padding: 0.5em;
+  white-space: normal;
+  word-wrap: break-word;
+}
+.redButton {
+  background-color: red;
+}
+.blueButton {
+  background-color: blue;
+}
+.greenButton {
+  background-color: green;
 }
 .numbox {
   width: 3em;
