@@ -1,8 +1,10 @@
 {% extends "base.html" %}
+{% from "report/summary_column.html" import column_value %}
 {% block content %}
     <script src="/static/js/sorttable.js"></script>
     <script src="/static/js/picklist.js"></script>
     <h1>Pick List</h1>
+    <h3>{{ active_event_name }} ({{ season_label }})</h3>
 
     <p>Select the add button by a team to add them to your pick list.</p>
 
@@ -11,18 +13,19 @@
     <p>Click on column header to sort that column (e.g. "Average Total Fuel") instead of the default sorting of Team Number.</p>
 
     <h2>Picked Teams</h2>
-    <table id="picked-teams">
+    <table id="picked-teams" data-event-id="{{ active_event_id }}">
             <tr>
                 <th>Team Number</th>
                 <th>Team Name</th>
                 <th>Matches Scouted</th>
-                <th>Avg Total Fuel</th>
-                <th>Est Avg Human Fuel</th>
+                {% for column in columns %}
+                <th>{{ column.label }}</th>
+                {% endfor %}
                 <th>TBA Ranking</th>
                 <th>TBA OPR</th>
                 <th>TBA DPR</th>
                 <th>TBA CCWM</th>
-                {# <th>Statbotics EPA</th> #}
+                <th>EPA</th>
             </tr>
 
             {% for team in pickedteams %}
@@ -38,12 +41,9 @@
                 <td>
                     {{ team_stats[team]['match_count'] }}
                 </td>
-                <td>
-                    {{ team_stats[team]['avg_fuel'] }}
-                </td>
-                <td>
-                    {{ team_stats[team]['avg_human'] }}
-                </td>
+                {% for column in columns %}
+                <td>{{ column_value(team_stats[team], column) }}</td>
+                {% endfor %}
                 <td>
                     {{ team_stats[team]['tba_rank'] }}
                 </td>
@@ -56,9 +56,9 @@
                 <td>
                     {{ team_stats[team]['ccwm'] }}
                 </td>
-                {# <td>
+                <td>
                     {{ team_stats[team]['epa'] }}
-                </td> #}
+                </td>
                 <td>
                     <button class="remove-btn" data-team="{{ team }}">Remove</button>
                 </td>
@@ -74,13 +74,14 @@
             <th>Team Number</th>
             <th>Team Name</th>
             <th>Matches Scouted</th>
-            <th>Avg Total Fuel</th>
-            <th>Est Avg Human Fuel</th>
+            {% for column in columns %}
+            <th>{{ column.label }}</th>
+            {% endfor %}
             <th>TBA Ranking</th>
             <th>TBA OPR</th>
             <th>TBA DPR</th>
             <th>TBA CCWM</th>
-            {# <th>Statbotics EPA</th> #}
+            <th>EPA</th>
         </tr>
 
         {% for team in team_stats %}
@@ -96,12 +97,9 @@
             <td>
                 {{ team_stats[team]['match_count'] }}
             </td>
-            <td>
-                {{ team_stats[team]['avg_fuel'] }}
-            </td>
-            <td>
-                {{ team_stats[team]['avg_human'] }}
-            </td>
+            {% for column in columns %}
+            <td>{{ column_value(team_stats[team], column) }}</td>
+            {% endfor %}
             <td>
                 {{ team_stats[team]['tba_rank'] }}
             </td>
@@ -114,9 +112,9 @@
             <td>
                 {{ team_stats[team]['ccwm'] }}
             </td>
-            {# <td>
+            <td>
                 {{ team_stats[team]['epa'] }}
-            </td> #}
+            </td>
             <td>
                 <button class="add-btn" data-team="{{ team }}">Add</button>
             </td>

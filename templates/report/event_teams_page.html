@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "report/summary_column.html" import column_value %}
 {% block content %}
     <script src="/static/js/sorttable.js"></script>
 
@@ -16,13 +17,14 @@
             <th>Team Number</th>
             <th>Team Name</th>
             <th>Matches Scouted</th>
-            <th>Avg Total Fuel</th>
-            <th>Est Avg Human Fuel</th>
+            {% for column in columns %}
+            <th>{{ column.label }}</th>
+            {% endfor %}
             <th>TBA Ranking</th>
             <th>TBA OPR</th>
             <th>TBA DPR</th>
             <th>TBA CCWM</th>
-            {# <th>Statbotics EPA</th> #}
+            <th>EPA</th>
         </tr>
 
         {% for team in team_stats %}
@@ -38,12 +40,9 @@
             <td>
                 {{ team_stats[team]['match_count'] }}
             </td>
-            <td>
-                {{ team_stats[team]['avg_fuel'] }}
-            </td>
-            <td>
-                {{ team_stats[team]['avg_human'] }}
-            </td>
+            {% for column in columns %}
+            <td>{{ column_value(team_stats[team], column) }}</td>
+            {% endfor %}
             <td>
                 {{ team_stats[team]['tba_rank'] }}
             </td>
@@ -56,9 +55,9 @@
             <td>
                 {{ team_stats[team]['ccwm'] }}
             </td>
-            {# <td>
+            <td>
                 {{ team_stats[team]['epa'] }}
-            </td> #}
+            </td>
         </tr>
         {% endfor %}
     </table>

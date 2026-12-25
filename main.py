@@ -68,6 +68,12 @@ app.register_blueprint(report_bp)
 app.register_blueprint(admin_bp)
 app.register_blueprint(info_bp)
 app.register_blueprint(pick_bp)
+
+# {{ value|field_value }} shows a season value the same way on every page
+from field_values import format_value, field_options
+app.jinja_env.filters['field_value'] = format_value
+# field_options(field) gives a drop-down field's choices (used by templates/field_input.html)
+app.jinja_env.globals['field_options'] = field_options
 ##
 
 ## Main execution of app
@@ -85,6 +91,35 @@ def init_db():
             print("Initialized the database (tables created if missing).")
         except Exception as e:
             print(f"Error initializing the database: {e}")
+
+@app.cli.command("seed-fields")
+def seed_fields():
+    """Add each season's name and fields (season_fields.py) to seasons and game_field_schema. Safe to run again."""
+    from database_model import GameFieldSchema, Season
+    from season_fields import SEASON_FIELDS, SEASON_NAMES, COLUMNS
+
+    with app.app_context():
+        added_seasons = 0
+        for year, name in SEASON_NAMES.items():
+            if db.session.get(Season, year) is None:
+                db.session.add(Season(season_year=year, season_name=name))
+                added_seasons += 1
+        print(f" > Added {added_seasons} seasons (seasons already there were left alone).")
+
+        added = 0
+        for year, fields in SEASON_FIELDS.items():
+            existing = {name for (name,) in db.session
+                .query(GameFieldSchema.field_name)
+                .filter(GameFieldSchema.event_year == year)
+                .all()}
+            for field in fields:
+                row = dict(zip(COLUMNS, field))
+                if row['field_name'] in existing:
+                    continue
+                db.session.add(GameFieldSchema(event_year=year, **row))
+                added += 1
+        db.session.commit()
+        print(f" > Added {added} fields to game_field_schema (fields already there were left alone).")
 
 if __name__ == "__main__":
     app.run(debug=True, host="0.0.0.0", port=int(os.environ.get("PORT", 8080)))

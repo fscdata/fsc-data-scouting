@@ -13,7 +13,10 @@
         <li><a href="/admin/maintenance_active_events">Active Events Maintenance</a></li>
         <li><a href="/admin/maintenance_frc_teams">FRC Teams Maintenance</a></li>
         <li><a href="/admin/query_official_data">Query Official Data from FIRST API</a></li>
-        <li><a href="/admin/do_some_math">Update Calculated Statistics</a></li>
+        <li><a href="/admin/do_some_math">Update Calculated Statistics</a> (active event)</li>
+        <li><a href="/admin/do_some_math?event=all"
+               onclick="return confirm('Recalculate OPR, rankings, and EPA for every event? This takes a minute or two.')">Recalculate All Events</a>
+            (every event except TEST, oldest first; doesn't change the active event)</li>
         <li><a href="/admin/data_adjustments">Adjust Match Data</a></li>
     </ul>
 {% endblock %}

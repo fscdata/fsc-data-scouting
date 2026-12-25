@@ -1,142 +1,47 @@
 {% extends "base.html" %}
+{% from "field_input.html" import field_input, PHASE_TITLES %}
 {% block content %}
 <div class="scoutDiv">
-    <form action="/scout/add_data" method="POST" onsubmit="return validate()">
-        <!-- limit text box input to only integers -->
-        Match Number
-        <input type="text" name="match_number"
-            value="{{match_number}}" size="10" class="textBox" required>
-        <br /><br />
-        Team Number
-        <input type="text" name="team_number"
-            value="{{team_number}}" size="15" class="textBox" required>
-        <br /><hr />
-
-        <!-- AUTO -->
-        <h3>Autonomous</h3>
-        <label for="auto_fuel_score">Fuel scored</label>
-        <br />
-        <button class="valueAdjust" onclick="minusOne('auto_fuel_score');">-1</button>
-        <input class="numbox" type="number" id="auto_fuel_score" name="auto_fuel_score" value="0" min="0" required>
-        <button class="valueAdjust" onclick="plusOne('auto_fuel_score');">+1</button>
-        <button class="valueAdjust" onclick="plusFive('auto_fuel_score');">+5</button>
-        <button class="valueAdjust" onclick="plusTen('auto_fuel_score');">+10</button>
-        <br />
-        <br />
-        <label for="auto_climb_try">Tried to Climb?</label>
-        <select name="auto_climb_try" id="auto_climb_try">
-            <option value="0">did not attempt</option>
-            <option value="1">attempted</option>
-        </select>
-        <!-- <br />
-        <br />
-        <label for="auto_traveled">Auto Traveled?</label>
-        <select name="auto_traveled" id="auto_traveled">
-            <option value="0">no motion</option>
-            <option value="1">within alliance zone</option>
-            <option value="2">to neutral zone</option>
-        </select> -->
-        <br /><hr />
-
-        <!-- TELEOP -->
-        <h3>Teleop</h3>
-        <label for="teleop_fuel_score">Fuel scored</label>
-        <br />
-        <button class="valueAdjust" onclick="minusOne('teleop_fuel_score');">-1</button>
-        <input class="numbox" type="number" id="teleop_fuel_score" name="teleop_fuel_score" value="0" min="0" required>
-        <button class="valueAdjust" onclick="plusOne('teleop_fuel_score');">+1</button>
-        <button class="valueAdjust" onclick="plusFive('teleop_fuel_score');">+5</button>
-        <button class="valueAdjust" onclick="plusTen('teleop_fuel_score');">+10</button>
-        <br />
-        <br />
-        <!-- NOT SCOUTING MISSED FUEL CURRENTLY
-        <label for="teleop_fuel_miss">Fuel missed</label>
-        <br />
-        <button class="valueAdjust" onclick="minusOne('teleop_fuel_miss');">-1</button>
-        <input class="numbox" type="number" id="teleop_fuel_miss" name="teleop_fuel_miss" value="0" min="0" required>
-        <button class="valueAdjust" onclick="plusOne('teleop_fuel_miss');">+1</button>
-        <button class="valueAdjust" onclick="plusFive('teleop_fuel_miss');">+5</button>
-        <button class="valueAdjust" onclick="plusTen('teleop_fuel_miss');">+10</button>
-        <br />
-        <br />
-        -->
-        <!-- <label for="teleop_traveled">Teleop Traveled?</label>
-        <select name="teleop_traveled" id="teleop_traveled">
-            <option value="0">no motion</option>
-            <option value="1">within alliance zone</option>
-            <option value="2">to neutral zone</option>
-            <option value="3">to opponent zone</option>
-        </select>
-        <br /> -->
+    <form action="/scout/add_data" method="POST">
+        <!-- which robot this report is for; the server looks the team up from the schedule -->
+        <input type="hidden" name="match_id" value="{{ match.match_id }}">
+        <input type="hidden" name="alliance" value="{{ alliance }}">
+        <input type="hidden" name="station" value="{{ station }}">
+        <p>
+            Match <strong>{{ match.match_number }}</strong>,
+            {{ alliance|capitalize }} {{ station }},
+            Team <strong>{{ team_number }}</strong>
+        </p>
+        <p>Wrong robot? Hit "Back" and pick again.</p>
         <hr />
 
-        <!-- ENDGAME -->
-        <h3>Endgame</h3>
-        <label for="endgame_climb_try">Tried to Climb?</label>
-        <select name="endgame_climb_try" id="endgame_climb_try">
-            <option value="0">did not attempt</option>
-            <option value="1">attempted</option>
-        </select>
-        <br />
+        {% for phase, phase_fields in fields_by_phase %}
+        <h3>{{ PHASE_TITLES.get(phase, phase|capitalize) }}</h3>
+        {% for field in phase_fields %}
+            {{ field_input(field) }}
+            <br />
+        {% endfor %}
 
-        <!-- STRATEGIES -->
+        {% if phase == 'match' %}
+        {# every-season robot issues (normal columns on match_team_data) #}
+        {% for name, label in robot_issues %}
+            <input type="checkbox" id="{{ name }}" name="{{ name }}" value="1">
+            <label for="{{ name }}">{{ label }}</label>
+            <br />
+        {% endfor %}
+        {% endif %}
         <hr />
-        <h3>Strategies</h3>
+        {% endfor %}
 
-        <div class="scoutFloatLeftDiv">
-            <h4>Active Periods</h4>
-            <input type="checkbox" id="active_scored" name="active_scored" value="1">
-            <label for="active_scored">Scored Fuel?</label>
+        {% if 'match' not in fields_by_phase|map('first') %}
+        <h3>{{ PHASE_TITLES['match'] }}</h3>
+        {% for name, label in robot_issues %}
+            <input type="checkbox" id="{{ name }}" name="{{ name }}" value="1">
+            <label for="{{ name }}">{{ label }}</label>
             <br />
-            <input type="checkbox" id="active_ferrying" name="active_ferrying" value="1">
-            <label for="active_ferrying">Ferried Fuel?</label>
-            <br />
-            <input type="checkbox" id="active_defense" name="active_defense" value="1">
-            <label for="active_defense">Played defense?</label>
-        </div>
-
-        <div class="scoutFloatRightDiv">
-            <h4>Inactive Periods</h4>
-            <input type="checkbox" id="inactive_scored" name="inactive_scored" value="1">
-            <label for="inactive_scored">Scored Fuel?</label>
-            <br />
-            <input type="checkbox" id="inactive_ferrying" name="inactive_ferrying" value="1">
-            <label for="inactive_ferrying">Ferried Fuel?</label>
-            <br />
-            <input type="checkbox" id="inactive_defense" name="inactive_defense" value="1">
-            <label for="inactive_defense">Played defense?</label>
-        </div>
-
-
-        <label for="strat_defense">Defensive Actions</label>
-        <br />
-        <button class="valueAdjust" onclick="minusOne('strat_defense');">-1</button>
-        <input class="numbox" type="number" id="strat_defense" name="strat_defense" value="0" min="0" required>
-        <button class="valueAdjust" onclick="plusOne('strat_defense');">+1</button>
-
-        <!-- MISC -->
+        {% endfor %}
         <hr />
-        <h4>Robot Issues (unusual events!)</h4>
-
-        <input type="checkbox" id="tipped" name="tipped" value="1">
-        <label for="tipped">Tipped?</label>
-        <br />
-        <input type="checkbox" id="broken" name="broken" value="1">
-        <label for="broken">Broken?</label>
-        <br />
-        <input type="checkbox" id="beached" name="beached" value="1">
-        <label for="beached">Got stuck on Fuel?</label>
-        <br />
-        <input type="checkbox" id="carded" name="carded" value="1">
-        <label for="carded">Red or Yellow Card?</label>
-        <br />
-        <input type="checkbox" id="disabled" name="disabled" value="1">
-        <label for="disabled">Disabled? (A-Stop or E-Stop)</label>
-        <br />
-        <input type="checkbox" id="absent" name="absent" value="1">
-        <label for="absent">Absent from Field?</label>
-        <br />
-        <hr />
+        {% endif %}
 
         all good? <input class="send" type="submit" value="SUBMIT"> your data!
     </form>

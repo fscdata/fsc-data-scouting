@@ -1,0 +1,14 @@
+{
+    "_about": "Settings for the 2026 season. See the comment at the top of season_fields.py.",
+    "team_page_highlights": [
+        {"group": "fuel"}
+    ],
+    "season_notes": [
+        "Climb levels are stored as numbers: 0 = no climb, 1 = Level 1, 2 = Level 2, 3 = Level 3. During the season they were saved as text (None, Level1, ...); the 2027 upgrade changed them to numbers so they can be averaged. Old CSV exports show the text.",
+        "Alliance auto and teleop scores are hub points only. They were saved from FIRST's hub score, so they leave out tower climbs and fouls, and the final score was not saved. We kept them as recorded so past results don't change.",
+        "EPA for 2026 is based on hub points only, because it is calculated from those alliance scores. It is still a good measure this season, because hub points made up most of an alliance's score. Don't compare it directly with other seasons or with Statbotics' 2026 EPA, which includes tower points.",
+        "Official results were not imported for every match at SCHOP, SCHAR, and SCCMP, so climb levels and EPA leave those matches out.",
+        "Average human player score only counts matches where a score was entered. During the season, matches with no score counted as 0, so some averages went up after the 2027 upgrade.",
+        "Auto Traveled and Teleop Traveled were on the form for part of the season and then removed. Their data is kept and shows in the CSV export."
+    ]
+}

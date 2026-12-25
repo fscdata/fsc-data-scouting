@@ -4,7 +4,7 @@
 
     <h1>Team Reports</h1>
 
-    <p>Every team in our database is listed below. Click team number to see report of all years/events with available data.</p>
+    <p>Every team in our database is listed below. Click team number to see its report for every event with available data. Pick the season at the top of the team's page.</p>
 
     <table class="sortable">
         <tr>
@@ -31,7 +31,7 @@
     <p>Find detail statistics for teams at a specific event.</p>
 
     {% for year, year_events in events_by_year.items() %}
-    <h3>{{ year }} Season</h3>
+    <h3>{{ season_labels[year] }} Season</h3>
     <ul>
         {% for event in year_events %}
         <li>

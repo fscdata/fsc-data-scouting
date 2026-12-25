@@ -12,7 +12,7 @@
             <label for="event_code">Event Abbreviation</label>
             <input type="text" id="event_code" name="event_code" value="{{ event.event_code }}" size="10" required>
             <br /><br />
-            <label for="event_code_tba">TBA Event Code</label>
+            <label for="event_code_tba">TBA Event Code (no year, e.g. scsc; blank = same as event code)</label>
             <input type="text" id="event_code_tba" name="event_code_tba" value="{{ event.event_code_tba or '' }}" size="10">
             <br /><br />
             <label for="event_name">Event Name</label>
@@ -20,6 +20,12 @@
             <br /><br />
             <label for="event_date">Event Date (YYYY-MM-DD)</label>
             <input type="text" id="event_date" name="event_date" value="{{ event.event_date }}" size="12" required>
+            <br /><br />
+            <label>
+                <input type="checkbox" name="event_is_test" {% if event.event_is_test %}checked{% endif %}>
+                TEST event (for demos, experiments, and training: practice schedule instead of FIRST's,
+                hidden from reports unless it is the active event)
+            </label>
             <br /><br />
             <input class="send" type="submit" value="SAVE CHANGES">
         </form>

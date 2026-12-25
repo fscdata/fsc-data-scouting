@@ -68,20 +68,12 @@
             </tr>
         </thead>
         <tbody>
-            {% for field in [
-                'auto_fuel_score', 'auto_climb_try', 'auto_traveled',
-                'teleop_fuel_score', 'teleop_traveled', 'endgame_climb_try', 'endgame_climb_level', 'auto_climbed',
-                'alliance_human_fuel',
-                'strategy_active_scored', 'strategy_active_ferrying', 'strategy_active_defense',
-                'strategy_inactive_scored', 'strategy_inactive_ferrying', 'strategy_inactive_defense',
-                'strategy_defense_actions',
-                'match_tipped', 'match_broken', 'match_beached', 'match_carded', 'match_disabled', 'match_absent',
-                'record_ip_address'] %}
-            {% set values = dup.records|map(attribute=field)|list %}
-            <tr{% if values|unique|list|length > 1 %} class="reportTableAuto"{% endif %}>
-                <td>{{ field }}</td>
-                {% for value in values %}
-                <td>{{ value }}</td>
+            {# one row per field; rows where the reports differ are highlighted #}
+            {% for row in dup.rows %}
+            <tr{% if row.differs %} class="reportTableAuto"{% endif %}>
+                <td>{{ row.label }}</td>
+                {% for value in row['values'] %}
+                <td>{{ value|field_value }}</td>
                 {% endfor %}
             </tr>
             {% endfor %}
@@ -115,5 +107,33 @@
     </table>
     {% else %}
     <p>No missing reports found among played matches for the active event.</p>
+    {% endif %}
+
+    <h4>Reports Whose Team Isn't in the Match ({{ reports_without_station|length }})</h4>
+    <p>The team on the report isn't in that match's schedule (usually a typo in the match or team number). These
+    reports get no official values (climbs, human player score). Fix the match number or robot slot on the edit page,
+    or hide the report.</p>
+    {% if reports_without_station %}
+    <table>
+        <thead>
+            <tr>
+                <th>Record</th>
+                <th>Match</th>
+                <th>Team</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for report in reports_without_station %}
+            <tr>
+                <td><a href="/admin/data_adjustments?record={{ report.record_id }}">#{{ report.record_id }}</a>
+                    (<a href="/admin/hide?record={{ report.record_id }}">hide</a>)</td>
+                <td>{{ report.match_number }}</td>
+                <td>{{ report.team_number }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>Every visible report's team is in its match.</p>
     {% endif %}
 {% endblock %}

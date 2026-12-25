@@ -13,7 +13,7 @@
             {% for event in event_list %}
             <option value="{{ event.event_id }}"
                 {% if event.event_currently_active %} selected{% endif%}
-            >{{ event.event_code }}</option>
+            >{{ event.event_year }} {{ event.event_code }}</option>
             {% endfor %}
         </select>
         <br /><br />
@@ -22,12 +22,10 @@
 
     <hr />
 
-    <!-- Short explanatory text updated to 2026 terminology only -->
     <p>
-        This export produces a CSV using the current 2026 (REBUILT) schema:
-        match_number, team_number, notes, start_position, auto fields,
-        teleop fields (fuel / hub counts), endgame, and bonus RPs:
-        Energized, Supercharged, Traversal.
+        The CSV has one row per scouting report: match_number, team_number, alliance, and station,
+        then a column for each field scouted or imported that season, then fouls and robot issues.
+        Yes/no values are 1 (yes) or 0 (no).
     </p>
 
     <p>
