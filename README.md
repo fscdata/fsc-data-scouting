@@ -9,7 +9,12 @@ This project creates a website that is publicly accessible during FIRST Robotics
 
 The FIRST SC Scouting Alliance website is written using Python Flask library and leverages Jinja templates to create dynamic, on-demand web pages to keep up with regularly changing scouting data.
 
-- [main.py](main.py): creates the app, configures the DB, registers blueprints, and defines the `init-db` CLI command.
+![Project workflow diagram](ProjectWorkflow.png)
+
+- [main.py](main.py): creates the app, configures the DB, registers blueprints, and defines the `init-db` and `seed-fields` CLI commands.
+- [season_fields.py](season_fields.py): each season's scouted fields (name, label, type, form section, and how it is averaged). Adding a season starts here.
+- [config/](config/): one JSON file per season year (e.g. `2026.json`) that picks which stats the team report page lists under "Average Information".
+- [field_values.py](field_values.py): shared helpers that read and save season field values and build team stats. Routes use these instead of naming fields themselves.
 - [extensions.py](extensions.py): shared `basic_auth` and `migrate` instances. Import them from here to avoid circular imports.
 - [database_model.py](database_model.py): defines the schema  (tables and fields) of the scouting database.
 - [routes/](routes/): one blueprint per area of the website.
@@ -72,9 +77,12 @@ These steps assume Python 3 and Git are installed. Commands are shown for PowerS
 ```powershell
 flask init-db
 flask db stamp head
+flask seed-fields
 ```
 
 `flask db stamp head` is required. The tables created by `init-db` already contain every column, so running `flask db upgrade` on a new database would try to add those columns a second time and fail.
+
+`flask seed-fields` fills the `game_field_schema` table with each season's scouted fields from [season_fields.py](season_fields.py), and the `seasons` table with each season's game name (like 2026 REBUILT, shown in the team page's season drop-down). Without it, the scouting forms and reports have no fields to show. It only adds what is missing, so running it again is safe.
 
 **Existing database** (for example, after pulling changes that include new migrations): apply any pending migrations:
 
@@ -98,7 +106,29 @@ Scouts can't submit data until an event and its schedule exist. Log in to `/admi
 
 After that, the scouting form at `/scout` lists the matches.
 
+## Season Notes
 
+Things to know about each season's data, especially changes made after the season ended. The site's **Info → Season Notes** page (`/info/season-notes`) shows the same notes for every season, plus what is scouted and what comes from FIRST. Its notes live in `config/<year>.json` under `season_notes`; add new ones there.
+
+### 2026 REBUILT
+
+**Climb levels are stored as numbers.** The FIRST API reports tower climbs as text: `None`, `Level1`, `Level2`, or `Level3`. During the 2026 season, the database stored that text. The 2027 schema migration changes every 2026 climb value (auto and endgame) to a number, so averages like "average climb level" can be calculated:
+
+| Old text value | New number |
+|---|---|
+| `None` (didn't climb) | `0` |
+| `Level1` | `1` |
+| `Level2` | `2` |
+| `Level3` | `3` |
+| empty (match not scored yet) | empty |
+
+If you are comparing a CSV exported during the 2026 season with one exported after the migration, the climb columns will look different, but they hold the same information.
+
+**Alliance scores are hub points only.** In 2026, each match's alliance auto and teleop scores (`red_auto_score`, `red_teleop_score`, and the blue versions) were saved from the FIRST API's *hub* score (`hubScore.autoPoints` and `hubScore.teleopPoints`). These numbers don't include any other points, such as tower climbs or fouls, so they may be lower than the official alliance score. The alliance final score was not saved in 2026.
+
+We are keeping these values as they were recorded, on purpose. They are what we used for data entry and analysis during the 2026 season, and changing them would change past results. Starting in 2027, these columns hold FIRST's full alliance totals, along with a new final score column. Keep this in mind when comparing 2026 scores to later seasons.
+
+**2026 EPA is based on hub points only.** The site calculates EPA (Expected Points Added) itself from each match's alliance auto + teleop score. For 2026 those are the hub-only scores above, so 2026 EPA measures the hub points a robot adds, not its full scoring (tower climbs are left out, and fouls are left out in every season). It is still a good measure for 2026, because hub points made up most of an alliance's score that season. That isn't true of most games, which is why later seasons use FIRST's full auto and teleop totals. Don't compare 2026 EPA directly with other seasons or with Statbotics' 2026 EPA, which includes tower points. [docs/epa.md](docs/epa.md) explains the EPA formula step by step.
 
 ## FAQ
 

@@ -25,10 +25,29 @@
   text-align: left;
   font-family: Calibri, Helvetica, sans-serif;
 }
+/* "2027 development underway" bar at the end of the menu on every page (base.html, base_admin.html) */
+.devBanner {
+  display: inline-block;
+  padding: 0.2em 0.6em;
+  margin-left: 1em;
+  background-color: #ffd54a;
+  color: black;
+  font-weight: bold;
+  text-align: center;
+  text-decoration: none;
+  font-family: Calibri, Helvetica, sans-serif;
+}
+.devBanner:hover {
+  text-decoration: underline;
+}
 .siteLogo {
   height: 2em;
   vertical-align: middle;
   margin-right: 0.5em;
+}
+/* icon links (social_media_icons.html): no underline under the spaces around each icon */
+.iconLink {
+  text-decoration: none;
 }
 
 .infoDiv {
