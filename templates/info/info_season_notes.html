@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{# How one field is entered: a number, yes/no, or a list of choices #}
+{% macro field_kind(field) -%}
+    {%- set choices = field_options(field) -%}
+    {%- if choices -%}
+        {%- for value, label in choices %}{{ value }} = {{ label }}{% if not loop.last %}, {% endif %}{% endfor -%}
+    {%- elif field.type == 'bool' -%}
+        yes/no
+    {%- elif field.type in ('int', 'float') -%}
+        number
+    {%- else -%}
+        text
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro field_item(field) -%}
+    <li>{{ field.label }} ({{ field_kind(field) }}){% if not field.active %} <em>no longer on the form; old data kept</em>{% endif %}</li>
+{%- endmacro %}
+
+{% block content %}
+    <h1>Season Notes</h1>
+
+    {% include "info/info_menu.html" %}
+
+    <p>What we collect each season, where it comes from, and things to know when using the data.
+    The lists of what is scouted and what comes from FIRST are built from each season's field list, so they are always up to date.</p>
+
+    {% for season in seasons %}
+    <h2>{{ season.label }}</h2>
+    <ul>
+        {% if season.scouted or season.human_form or season.official %}
+        <li><strong>Scouted on the robot form</strong>
+            <ul>
+                {% for field in season.scouted %}{{ field_item(field) }}{% endfor %}
+                <li>Every season: fouls, and whether the robot tipped, broke, was carded, was disabled, or was absent</li>
+            </ul>
+        </li>
+        {% if season.human_form %}
+        <li><strong>Scouted on the human player form</strong> (one entry per alliance, shared by its 3 robots)
+            <ul>
+                {% for field in season.human_form %}{{ field_item(field) }}{% endfor %}
+            </ul>
+        </li>
+        {% endif %}
+        <li><strong>From the FIRST API</strong>
+            <ul>
+                <li>Match schedule (which teams are in each match)</li>
+                <li>Ranking points, and each alliance's auto, teleop, and total score</li>
+                {% for field in season.official %}{{ field_item(field) }}{% endfor %}
+            </ul>
+        </li>
+        {% else %}
+        <li><strong>Fields not set yet.</strong> They are added after kickoff, once the game is announced.</li>
+        {% endif %}
+        <li><strong>From The Blue Alliance:</strong> OPR, DPR, CCWM, and event ranking</li>
+        <li><strong>Calculated on this site:</strong> team averages and EPA (see <a href="#epa">How we calculate EPA</a>)</li>
+        <li><strong>Notes</strong>
+            <ul>
+                {% for note in season.notes %}
+                <li>{{ note }}</li>
+                {% else %}
+                <li>No notes yet.</li>
+                {% endfor %}
+            </ul>
+        </li>
+    </ul>
+    {% endfor %}
+
+    <h2 id="epa">How we calculate EPA</h2>
+    <p>EPA (Expected Points Added) is how many points a robot adds to its alliance's score. We use the same core method as
+    <a href="https://www.statbotics.io">Statbotics</a>, but there are some differences:</p>
+    <ul>
+        <li><strong>Same rule:</strong> an alliance's predicted score is the sum of its 3 robots' EPAs. After each match, the
+            difference between the real and predicted score is split between the 3 robots. Each robot's EPA moves part of the way
+            toward it: more in its first 6 matches, less after about 12.</li>
+        <li><strong>Same score:</strong> the alliance's auto + teleop points, without foul points.</li>
+        <li><strong>Only our events:</strong> we count qualification matches at events on this site. Statbotics counts every
+            match in the world, including playoffs. Teams that also compete elsewhere can have different numbers.</li>
+        <li><strong>Everyone starts equal:</strong> every team starts the season at the same value, a little below an average
+            robot. Statbotics starts teams from their past seasons, so our early-season numbers settle more slowly.</li>
+        <li><strong>One number:</strong> we only calculate total EPA, not separate auto, teleop, endgame, or ranking point EPA.</li>
+        <li><strong>Points, not a 1500 scale:</strong> we show EPA in points. Statbotics also shows a "normalized" version on a
+            1500 scale, which we don't use.</li>
+        <li><strong>As of each event:</strong> an event's EPA includes that event and the season's earlier events, not later ones.</li>
+        <li><strong>How close is it?</strong> On the 2026 SC district season, using FIRST's full scores, our EPA matched
+            Statbotics very closely (correlation 0.997, average difference about 2 points).</li>
+    </ul>
+{% endblock %}
