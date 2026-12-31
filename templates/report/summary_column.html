@@ -1,0 +1,9 @@
+{# One cell of a season summary column (see summary_columns in report_routes.py).
+   Used by the event report and pick list tables, and the team page highlights. #}
+{% macro column_value(stats, column) -%}
+    {%- if column.kind == 'group' -%}
+        {{ stats['score_groups'].get(column.key, {}).get('avg', 0) }}
+    {%- else -%}
+        {{ stats['fields'].get(column.key)|field_value }}
+    {%- endif -%}
+{%- endmacro %}

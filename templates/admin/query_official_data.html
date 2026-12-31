@@ -6,12 +6,21 @@
     <div class="infoDiv">
         <p>Use the buttons below to trigger background jobs to query official match schedule and match result data from the FIRST API for all active events. This will update the match schedule and match result data in the database with the official data from FIRST and The Blue Alliance.</p>
 
-        <h3>Current Active Event: {{ active_event_data[0].event_code if active_event_data else "None" }}</h3>
+        <h3>Current Active Event: {{ active_event_data[0].event_year ~ ' ' ~ active_event_data[0].event_code if active_event_data else "None" }}</h3>
 
         {% if message %}
             <p style="font-weight: bold; color: {{ 'green' if message_status == 'success' else 'red' }};">{{ message }}</p>
         {% endif %}
 
+        {% if active_event_data and active_event_data[0].event_is_test %}
+        <p><strong>This is a TEST event.</strong> It has no official FIRST schedule or results.
+        Push this button to add 4 practice matches with random teams. Push it again for 4 more.</p>
+        <form action="/admin/make_practice_schedule" method="get">
+            <button type="submit" class="bigButton blueButton">
+                Make Practice Schedule
+            </button>
+        </form>
+        {% else %}
         <p>Push this button to fetch the official match schedule. Only required ONCE per event.</p>
         <form action="/admin/trigger_query_schedule" method="get">
             <button type="submit" class="bigButton blueButton">
@@ -25,6 +34,7 @@
                 Update FRC-Events and TBA Match Result Data
             </button>
         </form>
+        {% endif %}
 
         <table>
             <tr>

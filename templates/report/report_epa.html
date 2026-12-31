@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{# 2 decimals for every number in the math #}
+{% macro num(value) -%}{{ '%.2f'|format(value) }}{%- endmacro %}
+{% macro signed(value) -%}{{ '%+.2f'|format(value) }}{%- endmacro %}
+
+{% block content %}
+    <h1>EPA, Step by Step</h1>
+
+    <h3>What is EPA?</h3>
+    <p><strong>EPA (Expected Points Added)</strong> is how many points a robot adds to its alliance's score, not counting
+    foul points. We work it out ourselves with the same method as <a href="https://www.statbotics.io">Statbotics</a>:
+    after each match, the difference between the alliance's real and predicted score is shared by its 3 robots, and each
+    robot's EPA moves part of the way toward it. It carries through the season, but only counts qualification matches at
+    events on this site, so it can differ from Statbotics for teams that also play elsewhere.</p>
+
+    <h3>Why we show our work</h3>
+    <p>Teams use our numbers to pick alliance partners, so they should be able to trust them. A rating is only as good as
+    the data and the math behind it. That's why this page shows every step of how a team's EPA (Expected Points Added) was
+    worked out: which matches were used, what each one predicted, and how far the rating moved afterward. Everything here
+    comes from official match results and uses the same code that calculates the EPA on our report pages. You can check
+    any row with a calculator. If something looks wrong, please let the Scouting Alliance know.</p>
+
+    <h3>The math</h3>
+    <p>Every team gets one number, its EPA: the points it adds to its alliance's score. FIRST only reports alliance scores,
+    so we guess each robot's share, check the guess after every match, and fix it a little each time.
+    A match's score is its auto plus teleop points (foul points are left out, because they are the other alliance's mistakes).</p>
+    <ul>
+        <li><strong>Starting EPA</strong> (the same for every team) = average alliance score &divide; {{ robots }} &minus; 0.2 &times; spread (standard deviation) of alliance scores.
+            Teams start a little below average.</li>
+        <li><strong>Predicted alliance score</strong> = the sum of its {{ robots }} robots' EPAs before the match.</li>
+        <li><strong>Miss</strong> = actual score &minus; predicted score. Each robot's <strong>share</strong> = miss &divide; {{ robots }}.</li>
+        <li><strong>New EPA</strong> = old EPA + rate &times; share.</li>
+        <li><strong>Rate</strong> = 1/3 for a team's first 6 matches, then it shrinks a little each match to 1/5 from its 12th match on.
+            Early matches teach us a lot about a team; later ones fine-tune it.</li>
+    </ul>
+    <p>EPA carries through the season: an event's EPA uses that event and the season's earlier events at our site
+    (qualification matches with official results). Some seasons have special rules, explained in
+    <a href="/info/season-notes#epa">Season Notes</a>.</p>
+
+    <h3>See it for one team</h3>
+    <form method="GET" action="/report/epa">
+        <label for="event_id">Event:</label>
+        <select id="event_id" name="event_id" onchange="this.form.submit()">
+            {% for e in events %}
+            <option value="{{ e.event_id }}"{% if event and e.event_id == event.event_id %} selected{% endif %}>{{ e.event_year }} {{ e.event_code }}</option>
+            {% endfor %}
+        </select>
+        {% if event %}
+        <label for="team">Team:</label>
+        <select id="team" name="team">
+            <option value="">-- pick a team --</option>
+            {% for t in event_teams %}
+            <option value="{{ t }}"{% if t == team %} selected{% endif %}>{{ t }}</option>
+            {% endfor %}
+        </select>
+        {% endif %}
+        <button type="submit">Show the math</button>
+    </form>
+
+    {% if not event %}
+        <p>Pick an event.</p>
+    {% elif not match_count %}
+        <p>{{ event.event_year }} {{ event.event_code }} has no matches with official results yet, so there is no EPA to show.</p>
+    {% else %}
+        <h4>1. The season so far</h4>
+        <p>EPA as of {{ event.event_year }} {{ event.event_code }} uses {{ match_count }} matches:
+            {% for code, count in events_used %}{{ code }} ({{ count }}){% if not loop.last %}, {% endif %}{% endfor %}.</p>
+        <ul>
+            <li>Average alliance score: {{ num(explain.mean) }}</li>
+            <li>Spread (standard deviation): {{ num(explain.stdev) }}</li>
+            <li>Starting EPA: {{ num(explain.mean) }} &divide; {{ robots }} &minus; 0.2 &times; {{ num(explain.stdev) }} = <strong>{{ num(explain.start_epa) }}</strong></li>
+        </ul>
+
+        {% if team %}
+        <h4>2. Team {{ team }}, match by match</h4>
+        <p>Each row is one of team {{ team }}'s matches, in the order they were played. Partners' EPAs are as of that match:
+            they also change in matches team {{ team }} wasn't in.</p>
+        <table class="sortable">
+            <thead>
+                <tr>
+                    <th>Match</th>
+                    <th>Partners (EPA before)</th>
+                    <th>Team {{ team }} EPA before</th>
+                    <th>Predicted score</th>
+                    <th>Actual score</th>
+                    <th>Miss</th>
+                    <th>Share (&divide; {{ robots }})</th>
+                    <th>Rate (matches played)</th>
+                    <th>Change (rate &times; share)</th>
+                    <th>EPA after</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in steps %}
+                <tr>
+                    <td>{{ s.label }}</td>
+                    <td>{% for t, epa in s.partners %}{{ t }}: {{ num(epa) }}{% if not loop.last %}<br />{% endif %}{% endfor %}</td>
+                    <td>{{ num(s.before) }}</td>
+                    <td>{{ num(s.predicted) }}</td>
+                    <td>{{ s.actual }}</td>
+                    <td>{{ signed(s.miss) }}</td>
+                    <td>{{ signed(s.share) }}</td>
+                    <td>{{ '%.3f'|format(s.rate) }} ({{ s.played }})</td>
+                    <td>{{ signed(s.change) }}</td>
+                    <td><strong>{{ num(s.after) }}</strong></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <h4>3. Result</h4>
+        <p>After {{ steps|length }} matches, team {{ team }}'s EPA as of {{ event.event_year }} {{ event.event_code }} is
+            <strong>{{ final_epa }}</strong>.</p>
+        {% if saved_epa is none %}
+        <p>The report pages don't show an EPA for this team and event yet. They will after the stats are next updated.</p>
+        {% elif saved_epa == final_epa %}
+        <p>This matches the EPA on the <a href="/report/event/{{ event.event_id }}">event page</a>.</p>
+        {% else %}
+        <p>The <a href="/report/event/{{ event.event_id }}">event page</a> shows {{ saved_epa }}, because match results have
+            changed since its stats were last updated. It will match after the next update.</p>
+        {% endif %}
+        {% endif %}
+    {% endif %}
+{% endblock %}

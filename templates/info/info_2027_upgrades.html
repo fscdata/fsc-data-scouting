@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block content %}
+    <h1>2027 Upgrades</h1>
+
+    {% include "info/info_menu.html" %}
+
+    <h3>Why we rebuilt the site</h3>
+    <p>Every FRC season brings a new game, so what we score and scout changes every year.
+    In 2025 (REEFSCAPE) we counted coral and algae. In 2026 (REBUILT) we counted fuel shot
+    into the hub and tower climbs. Each game has its own scoring items, its own endgame,
+    and its own official results. BIOCORE game reveal is scheduled for January 9, 2027.</p>
+
+    <p>Our old database had a separate column for each game item, so every new season
+    needed new forms, reports, and database itself, all in the few weeks after kickoff.
+    Now each season's scouting questions and official results are a simple list.
+    When the 2027 BIOCORE game is revealed at kickoff, we will add the robot actions
+    we want to track to that list, and the forms, reports, pick list, and CSV will
+    pick them up on their own.</p>
+
+    <p>Scouts can be ready on day one, and last season's data stays safe and readable.</p>
+
+    <p><strong>We will be refining our 2027 plan until WEEK0</strong> and your
+    feedback and suggestions are welcome!</p>
+
+    <h3>Changes you can see</h3>
+    <ul>
+        <li><strong>Season picker.</strong> Each team page has a drop-down at the top. Pick a season to see that year's events.</li>
+        <li><strong>Season names.</strong> Seasons show the game name with the year, like "2026 REBUILT".</li>
+        <li><strong>Shorter team summary.</strong> The team page lists a few key averages, not every number we collect.</li>
+        <li><strong>Pick list follows the active event.</strong> It shows the event name and season at the top. Its columns match that season's game.</li>
+        <li><strong>Picks saved per event.</strong> Teams you pick at one event no longer show up at the next one.</li>
+        <li><strong>Fairer averages.</strong> If a match has no score entered, it is skipped. It no longer counts as a 0.</li>
+        <li><strong>Cleaner CSV download.</strong> The export has one column for each thing scouts recorded that season. Boolean (yes/no) answers are 1 or 0, so spreadsheets can add them up. Events show their year, like "2027 WEEK0".</li>
+        <li><strong>Blue Alliance stats are back.</strong> A bug stopped OPR, DPR, CCWM, and rank from loading. It is fixed.</li>
+        <li><strong>EPA is back.</strong> EPA shows how many points a robot adds to its alliance. Statbotics stopped working, so we now work it out ourselves. We tested it on last season's matches. It matched Statbotics very closely.</li>
+        <li><strong>See the EPA math.</strong> A new report, "EPA, Step by Step," shows how any team's EPA was worked out, one match at a time.</li>
+        <li><strong>Practice event.</strong> A TEST event lets us demo the site and train new scouts. It has practice matches with random teams. Its data stays out of the real reports.</li>
+   </ul>
+
+    <h3>Changes behind the scenes</h3>
+    <ul>
+        <li><strong>One list of fields per season.</strong> Each season's scouting questions are a list in one file. The forms, reports, and CSV are built from that list.</li>
+        <li><strong>New seasons are easier.</strong> Adding a game means adding its fields. We don't have to rewrite pages.</li>
+        <li><strong>Flexible data tables.</strong> Each answer is saved as its own row, tagged with its field. The tables don't change shape when the game changes.</li>
+        <li><strong>Season names table.</strong> A small table stores each year's game name.</li>
+        <li><strong>Settings file per season.</strong> A short file picks which averages the team page shows.</li>
+        <li><strong>Reports link to their match.</strong> Each scouting report points to its exact match and robot spot.</li>
+        <li><strong>Official results saved once.</strong> Results are stored on the match. Reports look them up, so there are no copies to get out of date.</li>
+        <li><strong>One stats calculator.</strong> Every page uses the same code to work out team averages. The numbers always agree.</li>
+        <li><strong>No duplicate schedules.</strong> A database rule stops a match schedule from being saved twice.</li>
+        <li><strong>Better FIRST imports.</strong> We now save auto, teleop, and total scores for each alliance. We checked the names against a real FIRST response.</li>
+        <li><strong>Our own EPA.</strong> After each match, the difference between the real and predicted score is split between the 3 robots. Each robot's rating moves part of the way. New robots move faster than robots with many matches.</li>
+        <li><strong>Old columns removed.</strong> The old 2026-only columns are gone. (We checked every number first before migrating!)</li>
+        <li><strong>Safe database changes.</strong> Every change is a script called a "migration". We test each one on a copy of the real data before it touches the live site.</li>
+        <li><strong>Page-by-page testing.</strong> We saved every page before and after each change and compared them. That way we know the numbers didn't change by accident.</li>
+    </ul>
+{% endblock %}

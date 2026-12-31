@@ -8,7 +8,9 @@ import requests
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
-from database_model import db, Event, MatchData, MatchTeamData, Calculation
+from database_model import db, Event, Calculation, CalculatedFieldValue
+from field_values import build_event_team_stats, get_fields
+from epa import run_epa, season_epa_matches
 
 # Create a minimal Flask app for database access
 app = Flask(__name__)
@@ -63,136 +65,126 @@ def fetch_tba_event_stats(event_key: str):
 
     return tba_stats
 
-def fetch_statbotics_epa(event_key: str):
-    """Bulk-fetch each team's EPA at an event from Statbotics.
+def calculate_season_epa(event):
+    """EPA for every team as of `event` (the math is in epa.py, shared with the /report/epa page)."""
+    _, matches = season_epa_matches(event)
+    print(f' > EPA from {len(matches)} {event.event_year} matches, up to {event.event_code}')
+    return run_epa(matches)
 
-    Returns {team_number: epa}. The Statbotics v3 API is public and needs no
-    API key. Returns {} on any API failure.
+def save_field_stats(event, team_stats):
+    """Save each team's season field stats (the field's agg rule) into calculated_field_values.
+
+    Stats are averages or totals, so they're always stored in value_float.
+    Visible reports only: build_event_team_stats() skips hidden ones.
     """
-    stats_endpoint_url = 'https://api.statbotics.io/v3/team_events'
+    fields = get_fields(event.event_year)
+    calculations = {
+        row.team_number: row for row in db.session
+            .query(Calculation)
+            .filter(Calculation.event_id == event.event_id)
+            .all()}
+    for team_number, stats in team_stats.items():
+        calculation = calculations[team_number]
+        existing = {
+            row.field_id: row for row in db.session
+                .query(CalculatedFieldValue)
+                .filter(CalculatedFieldValue.calc_record_id == calculation.record_id)
+                .all()}
+        for field in fields:
+            value = stats['fields'].get(field.field_name)
+            row = existing.get(field.field_id)
+            if value is None:
+                if row is not None:
+                    db.session.delete(row)
+                continue
+            if row is None:
+                row = CalculatedFieldValue(calc_record_id=calculation.record_id, field_id=field.field_id)
+                db.session.add(row)
+            row.value_float = value
+    db.session.commit()
 
-    try:
-        response = requests.get(stats_endpoint_url, params={'event': event_key, 'limit': 1000})
-        if response.status_code != 200:
-            print(f'Status Code: {response.status_code}')
-            print(' !!! statbotics api error')
-            return {}
 
-        team_events = response.json()
-        return {
-            team_event['team']: team_event['epa']
-            for team_event in team_events
-            if team_event.get('epa') is not None
-        }
-    except requests.RequestException:
-        print(' !!! statbotics api error')
-        return {}
+def calculate_event(event):
+    """Save one event's stats: field averages, TBA OPR/DPR/CCWM/rank, and EPA as of this event."""
+    print(f'\n > Calculating stats for {event.event_year} {event.event_code} (event {event.event_id})')
+    event_id = event.event_id
 
-def do_some_math():
+    team_stats = build_event_team_stats(event_id)
+    teams_to_update = db.session\
+        .query(Calculation.team_number)\
+        .filter(Calculation.event_id == event_id)\
+        .all()
+    teams_to_add = set(team_stats) - set(team[0] for team in teams_to_update)
+    print(f'Teams to add calculations for: {teams_to_add}')
+
+    for team_number in teams_to_add:
+        print(f"Inserting row for team {team_number}")
+        new_calculation = Calculation(
+            event_id=event_id,
+            team_number=team_number
+        )
+        db.session.add(new_calculation)
+    db.session.commit()
+
+    print(f' > Saving field stats for {len(team_stats)} teams')
+    save_field_stats(event, team_stats)
+
+    if event.event_is_test:
+        print(' > TEST event: TBA has no data for it and practice matches have no scores for EPA, skipping them')
+        return
+
+    tba_code = event.event_code_tba or event.event_code
+    event_key = f'{event.event_year}{tba_code.lower()}'
+    print(f'> Fetching archived stats for event {event_key}')
+    tba_stats = fetch_tba_event_stats(event_key)
+    # EPA so far this season (this event and our earlier ones), saved on this event's rows
+    season_epa = calculate_season_epa(event)
+    now = datetime.now(timezone.utc)
+
+    for team_num in team_stats:
+        update_values = {Calculation.last_updated: now}
+        if team_num in tba_stats:
+            update_values[Calculation.event_opr] = tba_stats[team_num].get('opr')
+            update_values[Calculation.event_dpr] = tba_stats[team_num].get('dpr')
+            update_values[Calculation.event_ccwm] = tba_stats[team_num].get('ccwm')
+            update_values[Calculation.tba_rank] = tba_stats[team_num].get('rank')
+        if team_num in season_epa:
+            update_values[Calculation.event_epa] = season_epa[team_num]
+        db.session.query(Calculation)\
+            .filter(Calculation.event_id == event_id, Calculation.team_number == team_num)\
+            .update(update_values)
+    db.session.commit()
+
+
+def do_some_math(event_choice=None):
+    """Calculate stats for the active event (default), one event by ID, or 'all' real (non-TEST)
+    events in date order. Which event is active doesn't change."""
     with app.app_context():
-        event_id = db.session\
-            .query(Event.event_id)\
-            .filter(Event.event_currently_active == True)\
-            .scalar()
-        event_team_list = db.session\
-            .query(MatchTeamData.team_number)\
-            .filter(MatchTeamData.event_id == event_id)\
-            .distinct()\
-            .all()
-        teams_to_update = db.session\
-            .query(Calculation.team_number)\
-            .filter(Calculation.event_id == event_id)\
-            .all()
-        teams_to_add = set(team[0] for team in event_team_list) - set(team[0] for team in teams_to_update)
-        print(f'Teams to add calculations for: {teams_to_add}')
-
-        for team_number in teams_to_add:
-            print(f"Inserting row for team {team_number}")
-            new_calculation = Calculation(
-                event_id=event_id,
-                team_number=team_number
-            )
-            db.session.add(new_calculation)
-        db.session.commit()
-
-        for team_number in event_team_list:
-            print(f'Calculating data for team {team_number[0]}')
-            # do some math here to calculate average climb level and success rate for the team
-            team_climbs = db.session\
-                .query(
-                    MatchTeamData.team_number,
-                    MatchTeamData.auto_climb_try,
-                    MatchTeamData.auto_climbed,
-                    MatchTeamData.endgame_climb_try,
-                    MatchTeamData.endgame_climb_level)\
-                .filter(MatchTeamData.event_id == event_id)\
+        if event_choice == 'all':
+            events = db.session\
+                .query(Event)\
+                .filter(Event.event_is_test == False)\
+                .order_by(Event.event_year, Event.event_date, Event.event_id)\
                 .all()
-            team_climb_stats = {}
-            for match in team_climbs:
-                team_num = match.team_number
-                if team_num not in team_climb_stats:
-                    team_climb_stats[team_num] = {
-                        'match_count': 0,
-                        'auto_climb_try': 0,
-                        'auto_climbed': 0,
-                        'endgame_climb_try': 0,
-                        'endgame_climbed': 0
-                    }
-                team_climb_stats[team_num]['match_count'] += 1
-                if match.auto_climb_try is not None:
-                    team_climb_stats[team_num]['auto_climb_try'] += 1
-                if match.auto_climbed is not None:
-                    team_climb_stats[team_num]['auto_climbed'] += 1
-                if match.endgame_climb_try is not None:
-                    team_climb_stats[team_num]['endgame_climb_try'] += 1
-                if match.endgame_climb_level is not None:
-                    team_climb_stats[team_num]['endgame_climbed'] += 1
-            for team_num in team_climb_stats:
-                if team_climb_stats[team_num]['auto_climb_try'] > 0:
-                    team_climb_stats[team_num]['auto_climb_success'] = team_climb_stats[team_num]['auto_climbed'] / team_climb_stats[team_num]['auto_climb_try']
-                else:
-                    team_climb_stats[team_num]['auto_climb_success'] = None
-
-                if team_climb_stats[team_num]['endgame_climb_try'] > 0:
-                    team_climb_stats[team_num]['endgame_climb_success'] = team_climb_stats[team_num]['endgame_climbed'] / team_climb_stats[team_num]['endgame_climb_try']
-                else:
-                    team_climb_stats[team_num]['endgame_climb_success'] = None
-
-
-            avg_climb_level = db.session.query(db.func.avg(MatchTeamData.endgame_climb_level))\
-                .filter(MatchTeamData.event_id == event_id, MatchTeamData.team_number == team_number[0])\
-                .scalar()
-            db.session.query(Calculation)\
-                .filter(Calculation.event_id == event_id, Calculation.team_number == team_number[0])\
-                .update({Calculation.event_climb: avg_climb_level})
-        db.session.commit()
-
-        event_info = db.session\
-            .query(Event.event_year, Event.event_code, Event.event_code_tba)\
-            .filter(Event.event_id == event_id)\
-            .first()
-        if event_info:
-            tba_code = event_info.event_code_tba or event_info.event_code
-            event_key = f'{event_info.event_year}{tba_code.lower()}'
-            print(f'> Fetching archived stats for event {event_key}')
-            tba_stats = fetch_tba_event_stats(event_key)
-            statbotics_epa = fetch_statbotics_epa(event_key)
-            now = datetime.now(timezone.utc)
-
-            for team_number in event_team_list:
-                team_num = team_number[0]
-                update_values = {Calculation.last_updated: now}
-                if team_num in tba_stats:
-                    update_values[Calculation.event_opr] = tba_stats[team_num].get('opr')
-                    update_values[Calculation.event_dpr] = tba_stats[team_num].get('dpr')
-                    update_values[Calculation.event_ccwm] = tba_stats[team_num].get('ccwm')
-                    update_values[Calculation.tba_rank] = tba_stats[team_num].get('rank')
-                if team_num in statbotics_epa:
-                    update_values[Calculation.event_epa] = statbotics_epa[team_num]
-                db.session.query(Calculation)\
-                    .filter(Calculation.event_id == event_id, Calculation.team_number == team_num)\
-                    .update(update_values)
-            db.session.commit()
+        elif event_choice is not None:
+            events = db.session\
+                .query(Event)\
+                .filter(Event.event_id == int(event_choice))\
+                .all()
+        else:
+            events = db.session\
+                .query(Event)\
+                .filter(Event.event_currently_active == True)\
+                .all()
+        if not events:
+            print(' ! No event to calculate')
+            return
+        for event in events:
+            calculate_event(event)
+        print(f'\n > Done: calculated {len(events)} event(s)')
 
 if __name__ == "__main__":
-    do_some_math()
+    # python cron/calculate_report_data.py            -> the active event
+    # python cron/calculate_report_data.py 5          -> event 5
+    # python cron/calculate_report_data.py all        -> every real event
+    do_some_math(sys.argv[1] if len(sys.argv) > 1 else None)

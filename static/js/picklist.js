@@ -1,5 +1,9 @@
 document.addEventListener('DOMContentLoaded', function() {
 
+    // Each event keeps its own picked list, so picks from an earlier event
+    // or season don't carry over when a new event becomes active.
+    const storageKey = 'pickedTeams_' + document.querySelector('#picked-teams').dataset.eventId;
+
     function storePickList() {
         const pickedTeams = [
             ...document.querySelectorAll('#picked-teams tr')
@@ -9,7 +13,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 team: row.cells[0].textContent.trim()
             };
         });
-        localStorage.setItem('pickedTeams', JSON.stringify(pickedTeams));
+        localStorage.setItem(storageKey, JSON.stringify(pickedTeams));
     }
 
     function setupAddButton(btn) {
@@ -18,13 +22,13 @@ document.addEventListener('DOMContentLoaded', function() {
             const pickedTable = document.querySelector('#picked-teams');
             const newRow = document.createElement('tr');
             
-            // Copy over data cells
-            for(let i = 0; i < 9; i++) {
+            // Copy over data cells (every cell except the last one, which holds the button)
+            for(let i = 0; i < row.cells.length - 1; i++) {
                 const td = document.createElement('td');
                 td.innerHTML = row.cells[i].innerHTML;
                 newRow.appendChild(td);
             }
-            
+
             // Add remove button
             const removeTd = document.createElement('td');
             const removeBtn = document.createElement('button');
@@ -45,8 +49,8 @@ document.addEventListener('DOMContentLoaded', function() {
         const statsTable = document.querySelector('table:not(#picked-teams)');
         const newRow = document.createElement('tr');
         
-        // Copy over data cells
-        for(let i = 0; i < 9; i++) {
+        // Copy over data cells (every cell except the last one, which holds the button)
+        for(let i = 0; i < row.cells.length - 1; i++) {
             const td = document.createElement('td');
             td.innerHTML = row.cells[i].innerHTML;
             newRow.appendChild(td);
@@ -67,7 +71,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function loadPickList() {
-        const pickedTeams = JSON.parse(localStorage.getItem('pickedTeams') || '[]');
+        const pickedTeams = JSON.parse(localStorage.getItem(storageKey) || '[]');
         
         if (pickedTeams.length === 0) return;
         

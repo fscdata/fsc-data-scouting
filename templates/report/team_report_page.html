@@ -1,47 +1,43 @@
 {% extends "base.html" %}
+{% from "report/summary_column.html" import column_value %}
 {% block content %}
     <h1>Team {{team_number}} Report</h1>
 
-    {% for event_name in all_team_events %}
-    <h2>{{ event_name }}</h2>
-    <p><strong>{{ all_team_events[event_name]['event_date'] }}</strong></p>
+    <form method="get" action="/report/team">
+        <input type="hidden" name="number" value="{{ team_number }}">
+        <label for="year">Season:</label>
+        <select id="year" name="year" onchange="this.form.submit()">
+            {% for year, label in seasons.items() %}
+            <option value="{{ year }}" {% if year == selected_year %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <noscript><button type="submit">Show</button></noscript>
+    </form>
+
+    {% for team_event in all_team_events %}
+    {% set stats = team_event['stats'] %}
+    <h2>{{ team_event['event'].event_name }}</h2>
+    <p><strong>{{ team_event['event'].event_date }}</strong></p>
     <div style="display: flex; align-items: flex-start; gap: 20px;">
         <div style="flex: 0.5;">
             <h4>Average Information</h4>
-            
+
             <ul>
-                <li>
-                    Total matches played:
-                    {{all_team_events[event_name]['event_records']|length}}</li>
-                <li>
-                    Average total fuel score:
-                    {{
-                        ((
-                            all_team_events[event_name]['event_records']|sum(attribute='auto_fuel_score')
-                            + all_team_events[event_name]['event_records']|sum(attribute='teleop_fuel_score') | float
-                        ) / all_team_events[event_name]['event_records']|length) | round(2) if all_team_events[event_name]['event_records'] else 0
-                    }}</li>
-                <li>
-                    TheBlueAlliance OPR:
-                    {{ all_team_events[event_name]['stats'][team_number|int]['opr'] }}
-                </li>
-                <li>
-                    TheBlueAlliance DPR:
-                    {{ all_team_events[event_name]['stats'][team_number|int]['dpr'] }}
-                </li>
-                <li>
-                    TheBlueAlliance CCWM:
-                    {{ all_team_events[event_name]['stats'][team_number|int]['ccwm'] }}
-                </li>
-                {# <li>
-                    Statbotics EPA:
-                    {{ all_team_events[event_name]['stats'][team_number|int]['epa'] }}
-                </li> #}
+                <li>Total matches scouted: {{ stats['match_count'] }}</li>
+                {% for column in team_event['highlights'] %}
+                <li>{{ column.label }}: {{ column_value(stats, column) }}</li>
+                {% endfor %}
+                <li>TheBlueAlliance OPR: {{ stats['opr'] }}</li>
+                <li>TheBlueAlliance DPR: {{ stats['dpr'] }}</li>
+                <li>TheBlueAlliance CCWM: {{ stats['ccwm'] }}</li>
+                <li>EPA (Expected Points Added): {{ stats['epa'] }}</li>
             </ul>
         </div>
 
         <div style="flex: 1;">
-            <img src="data:image/png;base64,{{ all_team_events[event_name]['score_plot'] }}" alt="Matplotlib Plot" style="max-width: 100%; height: auto;">
+            {% for group in team_event['score_groups'] %}
+            <img src="data:image/png;base64,{{ team_event['plots'][group] }}" alt="{{ group }} per match graph" style="max-width: 100%; height: auto;">
+            {% endfor %}
         </div>
     </div>
 
@@ -50,24 +46,22 @@
     <table>
         <tr>
             <th>Match Number</th>
-            <th>Auto Fuel Score</th>
-            <th>Teleop Fuel Score</th>
-            <th>Total Fuel Score</th>
-            <th>Auto Climb Attempts</th>
-            <th>Auto Climb Level</th>
-            <th>Endgame Climb Attempts</th>
-            <th>Endgame Climb Level</th>
+            {% for field in team_event['fields'] %}
+            <th>{{ field.label }}</th>
+            {% endfor %}
+            {% for group in team_event['score_groups'] %}
+            <th>Total {{ group|capitalize }}</th>
+            {% endfor %}
         </tr>
-        {% for record in all_team_events[event_name]['event_records'] %}
+        {% for row in team_event['rows'] %}
         <tr>
-            <td>{{record.match_number}}</td>
-            <td>{{record.auto_fuel_score}}</td>
-            <td>{{record.teleop_fuel_score}}</td>
-            <td>{{record.auto_fuel_score + record.teleop_fuel_score}}</td>
-            <td>{{record.auto_climb_try}}</td>
-            <td>{{record.auto_climbed}}</td>
-            <td>{{record.endgame_climb_try}}</td>
-            <td>{{record.endgame_climb_level}}</td>
+            <td>{{ row['match'].match_number }}</td>
+            {% for field in team_event['fields'] %}
+            <td>{{ row['values'].get(field.field_name)|field_value }}</td>
+            {% endfor %}
+            {% for group in team_event['score_groups'] %}
+            <td>{{ row['group_totals'][group] }}</td>
+            {% endfor %}
         </tr>
         {% endfor %}
     </table>

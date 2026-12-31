@@ -1,0 +1,13 @@
+{
+    "_about": "Settings for the 2027 season. See the comment at the top of season_fields.py.",
+    "team_page_highlights": [
+        {"group": "fuel"}
+    ],
+    "season_notes": [
+        "Still waiting for kickoff!",
+        "Still waiting for kickoff!",
+        "Still waiting for kickoff!",
+        "Still waiting for kickoff!",
+        "Still waiting for kickoff!"
+    ]
+}

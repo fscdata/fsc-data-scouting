@@ -17,9 +17,11 @@
         <form action="/admin/addto_active_events" method="POST" onsubmit="return validate()">
             <input type="text" name="event_year" placeholder="Event Year" size="10" required>
             <input type="text" name="event_code" placeholder="Event Abbreviation" size="10" required>
-            <input type="text" name="event_code_tba" placeholder="TBA Event Code" size="10">
+            <input type="text" name="event_code_tba" placeholder="TBA Code (no year)" title="Only if TBA's code differs from the event abbreviation, e.g. scsc. Leave out the year." size="10">
             <input type="text" name="event_name" placeholder="Event Name" size="30" required>
             <input type="text" name="event_date" placeholder="Event Date (YYYY-MM-DD)" size="12" required>
+            <label title="For demos, experiments, and training. Gets a practice schedule instead of the FIRST one, and is hidden from reports unless it is the active event.">
+                <input type="checkbox" name="event_is_test"> TEST event</label>
         <input class="send" type="submit" value="ADD NEW EVENT">
         </form>
 
@@ -27,7 +29,7 @@
 
         <h4>Events in Database</h4>
         {% for event in event_data %}
-        <span>Event <strong>{{ event.event_code }}</strong> (TBA: {{ event.event_code_tba or event.event_code }}): <em>{{ event.event_name }}</em> ({{ event.event_date }})
+        <span>{% if event.event_is_test %}<strong>[TEST]</strong> {% endif %}Event <strong>{{ event.event_code }}</strong> (TBA: {{ event.event_code_tba or event.event_code }}): <em>{{ event.event_name }}</em> ({{ event.event_date }})
         {% if event.event_currently_active %} <strong>[ACTIVE]</strong> 
         {% else %} [inactive]
         {% endif %}

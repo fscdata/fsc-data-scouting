@@ -1,0 +1,52 @@
+{#
+    One form input for a season field (a GameFieldSchema row), picked by its type:
+      number with no options -> number box with -1 / +1 / +5 / +10 buttons
+      anything with options  -> drop-down
+      yes/no with no options -> checkbox
+      text                   -> text box
+    The input's name is field.field_name. `value` fills it in (admin edit page);
+    leave it out on the scout forms to start at 0 / unchecked / first choice.
+    allow_empty=true (admin edit page) lets a missing value stay missing: drop-downs get
+    a "--" choice and number boxes start blank instead of 0.
+    Import with: {% from "field_input.html" import field_input %}
+#}
+{% macro field_input(field, value=none, allow_empty=false) %}
+    {% set options = field_options(field) %}
+    {% if options %}
+        <label for="{{ field.field_name }}">{{ field.label }}</label>
+        <select name="{{ field.field_name }}" id="{{ field.field_name }}">
+            {% if allow_empty and field.type != 'bool' %}
+            <option value=""{% if value is none %} selected{% endif %}>--</option>
+            {% endif %}
+            {% for option_value, option_label in options %}
+            <option value="{{ option_value }}"{% if value is not none and value|int == option_value|int %} selected{% endif %}>{{ option_label }}</option>
+            {% endfor %}
+        </select>
+    {% elif field.type == 'bool' %}
+        <input type="checkbox" id="{{ field.field_name }}" name="{{ field.field_name }}" value="1"{% if value %} checked{% endif %}>
+        <label for="{{ field.field_name }}">{{ field.label }}</label>
+    {% elif field.type in ('int', 'float') %}
+        <label for="{{ field.field_name }}">{{ field.label }}</label>
+        <br />
+        <button class="valueAdjust" onclick="minusOne('{{ field.field_name }}');">-1</button>
+        <input class="numbox" type="number" id="{{ field.field_name }}" name="{{ field.field_name }}"
+            value="{{ value if value is not none else ('' if allow_empty else 0) }}" min="0"{% if field.type == 'float' %} step="any"{% endif %}{% if not allow_empty %} required{% endif %}>
+        <button class="valueAdjust" onclick="plusOne('{{ field.field_name }}');">+1</button>
+        <button class="valueAdjust" onclick="plusFive('{{ field.field_name }}');">+5</button>
+        <button class="valueAdjust" onclick="plusTen('{{ field.field_name }}');">+10</button>
+    {% else %}
+        <label for="{{ field.field_name }}">{{ field.label }}</label>
+        <input class="textBox" type="text" id="{{ field.field_name }}" name="{{ field.field_name }}" value="{{ value if value is not none else '' }}">
+    {% endif %}
+    <br />
+{% endmacro %}
+
+{# headings for each form section #}
+{% set PHASE_TITLES = {
+    'auto': 'Autonomous',
+    'teleop': 'Teleop',
+    'endgame': 'Endgame',
+    'strategy': 'Strategies',
+    'match': 'Robot Issues (unusual events!)',
+    'general': 'Other',
+} %}
